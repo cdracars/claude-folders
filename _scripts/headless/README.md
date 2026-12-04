@@ -1,5 +1,45 @@
 # Browser-independent collector (experimental)
 
+## Offline provider packages: no Edge or session credential
+
+The separate Python 3.10+ standard-library command backs up every ZIP named by
+an official version 1.0 provider manifest. It requires no browser, network,
+account login, extension, session cookie, model call or desktop control.
+
+```powershell
+python -B _scripts/headless/package.py capture --manifest PROVIDER_MANIFEST --parts ORIGINAL_ZIP_DIRECTORY --store PRIVATE_PACKAGE_STORE
+python -B _scripts/headless/package.py verify --store PRIVATE_PACKAGE_STORE --run PACKAGE_ID
+python -B _scripts/headless/package.py restore --store PRIVATE_PACKAGE_STORE --run PACKAGE_ID --destination NEW_PRIVATE_DIRECTORY
+```
+
+Capture checks the manifest's declared part count, preserves the exact manifest
+and ZIP bytes in immutable SHA-256 objects, validates every ZIP member's CRC and
+hash, rejects unsafe member paths and symlinks, and commits a receipt only after
+all parts pass. Repeating or retrying the same package produces the same package
+ID and preserves its original capture timestamp. Unrelated files beside the
+ZIPs are not implicitly included. Changed packages receive separate receipts.
+
+Restore exclusively creates a new directory, copies all declared original
+parts, checks their hashes, then captures and verifies those restored files in a
+separate store. It preserves project documents and every other declared category
+as raw bytes, including categories the Markdown converters cannot render.
+Original manifests may contain private download URLs: keep all stores/restores
+outside Git, in private storage. This is local package consistency verification;
+manifests without provider hashes cannot authenticate ZIPs to a particular
+generation. It cannot prove that the provider exported every cloud attachment.
+
+The output retains `providerCreatedAt` and always reports `freshCollection:false`.
+Processing a historical archive today never counts as a fresh or unattended
+provider collection. This command does not request/download future exports,
+screen/publish raw material to Git, or alter existing vault notes or schedules.
+Those acquisition and publication gates remain explicit.
+
+Eight additional Python behavior checks exercise package capture, interruption
+and retry, independent restore, missing/duplicate parts, corrupt objects, CRC
+failure, unsafe ZIP paths and refusing Git storage. `npm test` runs these too.
+
+## Direct HTTP collection: live acceptance pending
+
 Node 24 runs collection, verification and restoration without a browser process,
 extension, desktop session, profile access or Playwright. Only Node built-ins are
 used by the runner. The existing pure Markdown converters are evaluated in an
