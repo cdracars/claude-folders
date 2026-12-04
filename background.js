@@ -241,6 +241,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function handleMessage(message, sender, sendResponse) {
   try {
     switch (message.action) {
+      case 'collectionReceipt': {
+        if (!message.expectedAccountKey || message.expectedAccountKey !== currentAccountKey) throw new Error('Collection account changed');
+        if (!message.expectedAccountId || message.expectedAccountId !== cachedData?.metadata?.account?.uuid) throw new Error('Collection login unverified');
+        const data = structuredClone(cachedData);
+        const accountKey = currentAccountKey;
+        const written = await syncDataToDisk();
+        if (!written?.success) throw new Error('Collection metadata write failed');
+        if (currentAccountKey !== accountKey) throw new Error('Collection account changed during snapshot');
+        sendResponse(await askFolderWorker({ ...message, action: 'folderCollectionReceipt', data, accountKey }, { success: false }));
+        break;
+      }
 
       case 'setAccount': {
         // Switch the active account. Each account gets only its own folders.

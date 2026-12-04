@@ -88,7 +88,7 @@ async function cfExportChatList(chats, options) {
   const opts = options || {};
   const outcome = {
     total: chats.length, exported: 0, updated: 0, skipped: 0, empty: 0, unavailable: 0, knownMissing: 0, otherOrgs: 0,
-    failed: 0, released: 0, releasedTo: [], reasons: new Map(), aborted: null, access: null, cancelled: false, files: [], failures: []
+    failed: 0, released: 0, releasedTo: [], reasons: new Map(), aborted: null, access: null, cancelled: false, files: [], failures: [], emptyIds: []
   };
   // failures lists each chat that did not produce a file under its reason, for the result's chat links (lib/run-failures.js)
   const noteFailure = (reason, chat) => {
@@ -213,6 +213,7 @@ async function cfExportChatList(chats, options) {
         console.log(`[EXPORT] ${i + 1} of ${toExport.length} ${chatId}: not read after ${read} ms: ${reason}`);
         if (/no messages/i.test(reason)) {
           outcome.empty++;
+          outcome.emptyIds.push(chatId);
         } else if (/in any of the \d+ readable organizations|^Cowork endpoint returned 404/i.test(reason)) {
           outcome.unavailable++;
           newlyMissing.push(chatId);

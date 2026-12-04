@@ -31,7 +31,7 @@ function cfSyncSummaryLines(totalChats, scannedTotal, outcome, orgSummaries, cow
 
   const details = orgLines.length > 1 ? orgLines.slice() : [];
   const listErrors = (orgSummaries || []).filter(org => org && org.error);
-  const incomplete = listErrors.length > 0 || !!result.aborted || result.failed > 0;
+  const incomplete = listErrors.length > 0 || !!result.aborted || result.failed > 0 || libraryWritten !== true;
   if (listErrors.length) lines.push('Conversation listing incomplete; coverage was not advanced for failed organizations');
   listErrors.forEach(org => details.push(`${org.name}: ${org.error}`));
   // Stopped for folder access, the reason is the window's own message and the run record's error (content/cf-sync.js)

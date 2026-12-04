@@ -347,7 +347,33 @@ function cfNoteAutoResult(started, text) {
 // ones missing or outdated there are exported. auto: started by lib/auto-sync.js. An automatic
 // sync shows no folder prompt and no result window, and skips its turn when it cannot run.
 // rewriteAll: the popup's forced resync writes every export on disk again, over its own file.
+// The browser owns this lock across Claude tabs and releases it on a tab crash.
+// A stale timestamp is never permission to overlap a still-running writer.
+let cfCollectionRun = null;
 async function scrapeRecentsPage(fullResync = false, auto = false, rewriteAll = false) {
+  if (!navigator.locks) throw new Error('Exclusive collection lock unavailable');
+  return navigator.locks.request('claude-folders-collection', { ifAvailable: true }, async lock => {
+    if (!lock || syncInProgress) {
+      if (auto) cfNoteAutoResult(false, 'Skipped: another collection or import is running');
+      return { accepted: false, reason: 'busy' };
+    }
+    cfCollectionRun = { runId: crypto.randomUUID(), startedAt: new Date().toISOString(),
+      expectedAccountKey: cfAccountKey, expectedAccountId: cfAccountInfo?.uuid };
+    try {
+      // Automatic backups enumerate all pages, including edits to old conversations.
+      return await cfScrapeRecentsPage(fullResync || auto, auto, rewriteAll);
+    } catch (e) {
+      cfRunFinish([], [], 'Collection failed: ' + e.message);
+      if (auto) cfNoteAutoResult(false, 'Collection failed: ' + e.message);
+      return { accepted: true, completed: false };
+    } finally {
+      syncInProgress = false;
+      cfCollectionRun = null;
+    }
+  });
+}
+
+async function cfScrapeRecentsPage(fullResync = false, auto = false, rewriteAll = false) {
   if (auto && syncInProgress) {
     cfNoteAutoResult(false, 'Skipped: a sync or an import is running in this tab');
     return;
@@ -491,7 +517,7 @@ async function scrapeRecentsPage(fullResync = false, auto = false, rewriteAll = 
   }
 
   // Mark sync complete
-  syncInProgress = false;
+  // Keep the local writer busy until the snapshot commits; the wrapper releases it.
   // Exports stopped for folder access: the sync runs again once access is granted (content/cf-core.js folderAccessChanged)
   const accessNeeded = outcome && outcome.access ? outcome.access : null;
   if (accessNeeded && !auto) cfRememberSyncRequest(fullResync, rewriteAll);
@@ -499,6 +525,26 @@ async function scrapeRecentsPage(fullResync = false, auto = false, rewriteAll = 
   // The account total counts conversations; Cowork and Claude Code sessions are added to it
   const chatTotal = accountTotal || (collected.length - coworkCount);
   const summary = cfSyncSummaryLines(scrapedChats.length, chatTotal + coworkCount, outcome, orgSummaries, coworkCount - codeCount, libraryWritten, codeCount);
+  try {
+    const receipt = await chrome.runtime.sendMessage({
+      action: 'collectionReceipt', ...cfCollectionRun, completedAt: new Date().toISOString(),
+      listing: { source, stoppedEarly: stoppedEarly || cfSyncStopRequested(), libraryWritten,
+        orgs: (orgSummaries || []).map(o => ({ id: o.id, accountTotal: o.accountTotal,
+          collected: o.collected, reachedEnd: o.reachedEnd, error: !!o.error })) },
+      outcome: outcome && { empty: outcome.empty, emptyIds: outcome.emptyIds, failed: outcome.failed,
+        unavailable: outcome.unavailable, knownMissing: outcome.knownMissing, otherOrgs: outcome.otherOrgs,
+        cancelled: outcome.cancelled, aborted: !!outcome.aborted }
+    });
+    if (!receipt?.success) throw new Error(receipt?.error || 'Snapshot writer did not confirm completion');
+    if (cfRunState) cfRunState.collectionReceipt = receipt;
+    if (receipt.state !== 'collected') {
+      summary.incomplete = true;
+      summary.details.push('Collection verification: ' + receipt.issues.join(', '));
+    }
+  } catch (e) {
+    summary.incomplete = true;
+    summary.details.push('Collection snapshot not committed: ' + e.message);
+  }
   if (cfSyncStopRequested()) {
     const done = outcome ? `${outcome.exported} exported, ${outcome.updated} updated` : 'no chats exported';
     cfRunFinish(summary.lines.concat(summary.details), outcome ? outcome.files : [], `Stopped with Stop on the sync bar: ${done}`, outcome ? outcome.failures : []);
