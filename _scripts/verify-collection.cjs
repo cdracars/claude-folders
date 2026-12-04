@@ -26,6 +26,8 @@ async function verifyCollection(root, receiptPath, { accountKey, after, now = Da
     indexed.add(String(chat.id));
   }
   const represented = new Set();
+  requireThat(Array.isArray(receipt.listing.ids) && new Set(receipt.listing.ids).size === receipt.listing.ids.length &&
+    JSON.stringify([...receipt.listing.ids].sort()) === JSON.stringify([...indexed].sort()), 'Listed source IDs not reconciled');
   for (const file of receipt.files) {
     requireThat(typeof file.filename === 'string' && /^[^\\/]+\.md$/.test(file.filename), 'Unsafe snapshot filename');
     requireThat(indexed.has(file.sourceId) && !represented.has(file.sourceId), 'Unexpected or duplicate transcript ID');

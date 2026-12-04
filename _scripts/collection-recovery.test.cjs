@@ -64,7 +64,7 @@ function fixture() {
   const request = {
     runId: '11111111-1111-4111-8111-111111111111', accountKey: 'account', data,
     startedAt: '2026-12-04T01:00:00Z', completedAt: '2026-12-04T01:01:00Z',
-    listing: { source: 'api', stoppedEarly: false, libraryWritten: true, orgs: [{ id: 'org', accountTotal: 2, collected: 2, reachedEnd: true }] },
+    listing: { source: 'api', stoppedEarly: false, libraryWritten: true, ids: ['chat-1', 'empty-1'], orgs: [{ id: 'org', accountTotal: 2, collected: 2, reachedEnd: true }] },
     outcome: { empty: 1, emptyIds: ['empty-1'], failed: 0 }
   };
   const fresh = () => load(['lib/collection-receipt.js', 'lib/folder-ops.js'], {
@@ -116,7 +116,8 @@ test('unreconciled missing IDs, partial lists, and stale account counts remain i
     r => { r.listing.orgs[0].accountTotal++; },
     r => { r.listing.libraryWritten = false; },
     r => { r.outcome.failed = 1; },
-    r => { r.outcome.cancelled = true; }
+    r => { r.outcome.cancelled = true; },
+    r => { r.listing.ids.push('silently-dropped-source'); }
   ]) {
     const f = fixture(); alter(f.request);
     assert.equal((await f.fresh().cfWriteCollectionReceipt(f.request)).state, 'incomplete');

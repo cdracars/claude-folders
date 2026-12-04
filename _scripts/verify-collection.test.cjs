@@ -19,7 +19,7 @@ test('offline gate accepts a fresh verified snapshot and rejects stale, corrupt,
   const receipt = { schemaVersion: 1, state: 'collected', issues: [], runId: 'test', accountKey: 'expected',
     startedAt: '2026-12-04T01:00:00Z', completedAt: '2026-12-04T01:01:00Z',
     scope: 'conversation-reading-copies', attachmentsVerified: false, projectKnowledgeVerified: false,
-    listing: { source: 'api', stoppedEarly: false, libraryWritten: true, orgs: [{ accountTotal: 1, collected: 1, reachedEnd: true }] },
+    listing: { source: 'api', stoppedEarly: false, libraryWritten: true, ids: ['source'], orgs: [{ accountTotal: 1, collected: 1, reachedEnd: true }] },
     data, files: [{ sourceId: 'source', filename: 'source.md', ...body }], missingIds: [], emptyIds: [] };
   const receiptPath = path.join(root, 'receipt.json');
   const save = () => fs.writeFile(receiptPath, JSON.stringify(receipt));

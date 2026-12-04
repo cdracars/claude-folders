@@ -529,6 +529,7 @@ async function cfScrapeRecentsPage(fullResync = false, auto = false, rewriteAll 
     const receipt = await chrome.runtime.sendMessage({
       action: 'collectionReceipt', ...cfCollectionRun, completedAt: new Date().toISOString(),
       listing: { source, stoppedEarly: stoppedEarly || cfSyncStopRequested(), libraryWritten,
+        ids: collected.map(c => String(c.id)).sort(),
         orgs: (orgSummaries || []).map(o => ({ id: o.id, accountTotal: o.accountTotal,
           collected: o.collected, reachedEnd: o.reachedEnd, error: !!o.error })) },
       outcome: outcome && { empty: outcome.empty, emptyIds: outcome.emptyIds, failed: outcome.failed,

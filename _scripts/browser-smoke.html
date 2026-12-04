@@ -43,7 +43,7 @@ window.runSmokeChecks = async function () {
   await write(await smokeRoot.getDirectoryHandle('chats',{create:true}),'one.md',source);
   const request={runId:crypto.randomUUID(),accountKey:'synthetic',data,
     startedAt:new Date().toISOString(),completedAt:new Date().toISOString(),
-    listing:{source:'api',stoppedEarly:false,libraryWritten:true,orgs:[{accountTotal:1,collected:1,reachedEnd:true}]},
+    listing:{source:'api',stoppedEarly:false,libraryWritten:true,ids:[a],orgs:[{accountTotal:1,collected:1,reachedEnd:true}]},
     outcome:{empty:0,emptyIds:[],failed:0}};
   const receipt=await cfWriteCollectionReceipt(request);
   check('Real File System Access snapshot commits',receipt.state==='collected');
